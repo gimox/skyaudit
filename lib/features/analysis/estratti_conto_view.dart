@@ -3140,7 +3140,9 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
     String value, {
     bool isHighlight = false,
     Color? highlightColor,
+    bool copyable = false,
   }) {
+    final displayValue = value.trim().isEmpty ? '-' : value;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
@@ -3160,14 +3162,48 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
           const SizedBox(width: 16),
           Expanded(
             flex: 3,
-            child: Text(
-              value.isEmpty ? '-' : value,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontWeight: isHighlight ? FontWeight.bold : FontWeight.w600,
-                color: isHighlight ? (highlightColor ?? Colors.purple.shade700) : Colors.black87,
-                fontSize: 14,
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Expanded(
+                  child: Text(
+                    displayValue,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontWeight: isHighlight ? FontWeight.bold : FontWeight.w600,
+                      color: isHighlight ? (highlightColor ?? Colors.purple.shade700) : Colors.black87,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                if (copyable && displayValue != '-') ...[
+                  const SizedBox(width: 8),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(4),
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: displayValue.trim()));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('$label ${displayValue.trim()} copiato negli appunti'),
+                            duration: const Duration(seconds: 1),
+                            backgroundColor: SkyTheme.timBlue,
+                          ),
+                        );
+                      },
+                      child: const Tooltip(
+                        message: 'Copia',
+                        child: Padding(
+                          padding: EdgeInsets.all(4.0),
+                          child: Icon(Icons.copy_rounded, size: 14, color: Colors.grey),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -3277,8 +3313,8 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
                         _buildDetailSection('Anagrafica', Icons.info_outline, Colors.blue, [
                           _buildDetailRow('CID', record.cid ?? '-'),
                           _buildDetailRow('Numero Trasferta', record.numeroTrasferta ?? '-'),
-                          _buildDetailRow('Bolla (Trasformata)', record.bolla ?? '-'),
-                          _buildDetailRow('Bolla Originale', record.bollaOriginale ?? '-'),
+                          _buildDetailRow('Bolla (Trasformata)', record.bolla ?? '-', copyable: true),
+                          _buildDetailRow('Bolla Originale', record.bollaOriginale ?? '-', copyable: true),
                           _buildDetailRow('Nome Viaggiatore', record.nomeViaggiatore ?? '-'),
                           _buildDetailRow('Conto', record.conto ?? '-'),
                           _buildDetailRow('Numero di conto', record.numeroConto ?? '-'),
