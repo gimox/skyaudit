@@ -19,6 +19,7 @@ import 'package:travel_check/shared/widgets/file_selection_dialog.dart';
 
 // Filter providers for Estratti AMEX
 final amexSelectedSearchProvider = StateProvider<String?>((ref) => null);
+final amexSelectedImportoProvider = StateProvider<String?>((ref) => null);
 final amexSelectedFornitoreProvider = StateProvider<String?>((ref) => null);
 final amexSelectedNumeroContoProvider = StateProvider<Set<String>>((ref) => {});
 final amexStartDateProvider = StateProvider<DateTime?>((ref) => null);
@@ -51,6 +52,7 @@ class AmexAnalysisView extends ConsumerStatefulWidget {
 
 class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
   final _searchController = TextEditingController();
+  final _importoController = TextEditingController();
   final _scrollController = ScrollController();
   final _horizontalScrollController = ScrollController();
   final _statsScrollController = ScrollController();
@@ -58,8 +60,16 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
   bool _isTopInfoExpanded = false;
 
   @override
+  void initState() {
+    super.initState();
+    _searchController.text = ref.read(amexSelectedSearchProvider) ?? '';
+    _importoController.text = ref.read(amexSelectedImportoProvider) ?? '';
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
+    _importoController.dispose();
     _scrollController.dispose();
     _horizontalScrollController.dispose();
     _statsScrollController.dispose();
@@ -70,6 +80,7 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
   Widget build(BuildContext context) {
     final allRecords = ref.watch(estrattoAmexProvider);
     final searchFilter = ref.watch(amexSelectedSearchProvider);
+    final selectedImporto = ref.watch(amexSelectedImportoProvider);
     final selectedFornitore = ref.watch(amexSelectedFornitoreProvider);
     final selectedNumeroConto = ref.watch(amexSelectedNumeroContoProvider);
     final startDate = ref.watch(amexStartDateProvider);
@@ -215,6 +226,7 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
 
     final activeFiltersCount = [
       searchFilter != null,
+      selectedImporto != null && selectedImporto.trim().isNotEmpty,
       selectedFornitore != null,
       selectedNumeroConto.isNotEmpty,
       startDate != null,
@@ -261,6 +273,16 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
       }
       if (selectedFornitore != null && r.nomeFornitore != selectedFornitore) return false;
       if (selectedNumeroConto.isNotEmpty && (r.numeroConto == null || !selectedNumeroConto.contains(r.numeroConto))) return false;
+      if (selectedImporto != null && selectedImporto.trim().isNotEmpty) {
+        var query = selectedImporto.trim().replaceAll(' ', '').replaceAll('€', '');
+        if (query.contains(',') && query.contains('.')) {
+          query = query.replaceAll('.', '').replaceAll(',', '.');
+        } else {
+          query = query.replaceAll(',', '.');
+        }
+        final importoStr = (r.importoLordo ?? 0.0).toStringAsFixed(2);
+        if (!importoStr.contains(query)) return false;
+      }
       
       // Filtro Data Transazione (F) - Il formato nel file AMEX è solitamente DD/MM/YYYY o simile
       if (startDate != null || endDate != null) {
@@ -513,6 +535,12 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
                           _buildFilterChip('Cerca: "$searchFilter"', () {
                             ref.read(amexSelectedSearchProvider.notifier).state = null;
                             _searchController.clear();
+                          }),
+                        if (selectedImporto != null && selectedImporto.trim().isNotEmpty)
+                          _buildFilterChip('Importo: "$selectedImporto"', () {
+                            ref.read(amexSelectedImportoProvider.notifier).state = null;
+                            ref.read(amexPageProvider.notifier).state = 0;
+                            _importoController.clear();
                           }),
                         if (selectedFornitore != null) _buildFilterChip('Fornitore: $selectedFornitore', () => ref.read(amexSelectedFornitoreProvider.notifier).state = null),
                         if (selectedNumeroConto.isNotEmpty) _buildFilterChip('Num. Conto: ${selectedNumeroConto.map((code) => contoDictionaryMap[code] ?? code).join(", ")}', () => ref.read(amexSelectedNumeroContoProvider.notifier).state = {}),
@@ -1357,6 +1385,7 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
 
   void _resetAllFilters(WidgetRef ref) {
     ref.read(amexSelectedSearchProvider.notifier).state = null;
+    ref.read(amexSelectedImportoProvider.notifier).state = null;
     ref.read(amexSelectedFornitoreProvider.notifier).state = null;
     ref.read(amexSelectedNumeroContoProvider.notifier).state = {};
     ref.read(amexStartDateProvider.notifier).state = null;
@@ -1368,6 +1397,7 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
     ref.read(amexSapPresenzaFilterProvider.notifier).state = AmexSapPresenzaFilter.all;
     ref.read(amexPageProvider.notifier).state = 0;
     _searchController.clear();
+    _importoController.clear();
   }
 
   Widget _buildFilterChip(String label, VoidCallback onDeleted) {
@@ -1476,6 +1506,10 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
                   ref.watch(amexEndDateProvider),
                   (val) => ref.read(amexEndDateProvider.notifier).state = val,
                 ),
+                const SizedBox(height: 32),
+                _buildDrawerSectionTitle('VALORI'),
+                const SizedBox(height: 12),
+                _buildImportoFilterField(context, ref),
                 const SizedBox(height: 32),
                 _buildDrawerSectionTitle('FORNITORE'),
                 const SizedBox(height: 12),
@@ -1692,6 +1726,52 @@ class _AmexAnalysisViewState extends ConsumerState<AmexAnalysisView> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImportoFilterField(BuildContext context, WidgetRef ref) {
+    final currentImporto = ref.watch(amexSelectedImportoProvider);
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.euro_symbol_rounded, color: Colors.grey, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: _importoController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(
+                hintText: 'Filtra per importo (es. 125,50 o -50)...',
+                border: InputBorder.none,
+                isDense: true,
+              ),
+              style: const TextStyle(fontSize: 14),
+              onChanged: (value) {
+                ref.read(amexSelectedImportoProvider.notifier).state = value.trim().isEmpty ? null : value;
+                ref.read(amexPageProvider.notifier).state = 0;
+              },
+            ),
+          ),
+          if (currentImporto != null && currentImporto.trim().isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: () {
+                _importoController.clear();
+                ref.read(amexSelectedImportoProvider.notifier).state = null;
+                ref.read(amexPageProvider.notifier).state = 0;
+              },
+            ),
         ],
       ),
     );

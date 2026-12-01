@@ -24,6 +24,7 @@ import 'package:travel_check/shared/widgets/file_selection_dialog.dart';
 
 // Filter providers for Estratti Conto
 final ecSelectedTrasfertaProvider = StateProvider<String?>((ref) => null);
+final ecSelectedImportoProvider = StateProvider<String?>((ref) => null);
 final ecSelectedSocietaProvider = StateProvider<String?>((ref) => null);
 final ecStartDateProvider = StateProvider<DateTime?>((ref) => null);
 final ecEndDateProvider = StateProvider<DateTime?>((ref) => null);
@@ -51,13 +52,22 @@ class EstrattiContoView extends ConsumerStatefulWidget {
 
 class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
   final _trasfertaController = TextEditingController();
+  final _importoController = TextEditingController();
   final _scrollController = ScrollController();
   bool _isOspitiInfoExpanded = false;
   bool _isTopInfoExpanded = false;
 
   @override
+  void initState() {
+    super.initState();
+    _trasfertaController.text = ref.read(ecSelectedTrasfertaProvider) ?? '';
+    _importoController.text = ref.read(ecSelectedImportoProvider) ?? '';
+  }
+
+  @override
   void dispose() {
     _trasfertaController.dispose();
+    _importoController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -116,6 +126,7 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
     final topLogCodes = topLogs.expand((l) => [l.uniqueCode, l.fileName]).toSet();
 
     final selectedTrasferta = ref.watch(ecSelectedTrasfertaProvider);
+    final selectedImporto = ref.watch(ecSelectedImportoProvider);
     final selectedSocieta = ref.watch(ecSelectedSocietaProvider);
     final startDate = ref.watch(ecStartDateProvider);
     final endDate = ref.watch(ecEndDateProvider);
@@ -264,6 +275,7 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
 
     final activeFiltersCount = [
       selectedTrasferta != null,
+      selectedImporto != null && selectedImporto.trim().isNotEmpty,
       selectedSocieta != null,
       startDate != null,
       endDate != null,
@@ -286,6 +298,17 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
       if (selectedTipiDip.isNotEmpty) {
         final tipo = getTipoDip(r);
         if (!selectedTipiDip.contains(tipo)) return false;
+      }
+
+      if (selectedImporto != null && selectedImporto.trim().isNotEmpty) {
+        var query = selectedImporto.trim().replaceAll(' ', '').replaceAll('€', '');
+        if (query.contains(',') && query.contains('.')) {
+          query = query.replaceAll('.', '').replaceAll(',', '.');
+        } else {
+          query = query.replaceAll(',', '.');
+        }
+        final importoStr = r.totaleServizio.toStringAsFixed(2);
+        if (!importoStr.contains(query)) return false;
       }
 
       // Filtro Data Bolla
@@ -759,6 +782,12 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
                           _buildFilterChip('Cerca: "$selectedTrasferta"', () {
                             ref.read(ecSelectedTrasfertaProvider.notifier).state = null;
                             _trasfertaController.clear();
+                          }),
+                        if (selectedImporto != null && selectedImporto.trim().isNotEmpty)
+                          _buildFilterChip('Importo: "$selectedImporto"', () {
+                            ref.read(ecSelectedImportoProvider.notifier).state = null;
+                            ref.read(ecPageProvider.notifier).state = 0;
+                            _importoController.clear();
                           }),
                         if (selectedSocieta != null)
                           _buildFilterChip('Società: $selectedSocieta', () => ref.read(ecSelectedSocietaProvider.notifier).state = null),
@@ -2052,6 +2081,7 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
 
   void _resetAllFilters(WidgetRef ref) {
     ref.read(ecSelectedTrasfertaProvider.notifier).state = null;
+    ref.read(ecSelectedImportoProvider.notifier).state = null;
     ref.read(ecSelectedSocietaProvider.notifier).state = null;
     ref.read(ecStartDateProvider.notifier).state = null;
     ref.read(ecEndDateProvider.notifier).state = null;
@@ -2064,6 +2094,7 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
     ref.read(ecFilterTopProvider.notifier).state = false;
     ref.read(ecPageProvider.notifier).state = 0;
     _trasfertaController.clear();
+    _importoController.clear();
   }
 
   Widget _buildFilterChip(String label, VoidCallback onDeleted) {
@@ -2173,6 +2204,10 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
                   ref.watch(ecEndDateProvider),
                   (val) => ref.read(ecEndDateProvider.notifier).state = val,
                 ),
+                const SizedBox(height: 32),
+                _buildDrawerSectionTitle('VALORI'),
+                const SizedBox(height: 12),
+                _buildImportoFilterField(context, ref),
                 const SizedBox(height: 32),
                 _buildDrawerSectionTitle('ANAGRAFICA & SOCIETÀ'),
                 const SizedBox(height: 12),
@@ -2452,6 +2487,52 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImportoFilterField(BuildContext context, WidgetRef ref) {
+    final currentImporto = ref.watch(ecSelectedImportoProvider);
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.euro_symbol_rounded, color: Colors.grey, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: _importoController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(
+                hintText: 'Filtra per importo (es. 125,50 o -50)...',
+                border: InputBorder.none,
+                isDense: true,
+              ),
+              style: const TextStyle(fontSize: 14),
+              onChanged: (value) {
+                ref.read(ecSelectedImportoProvider.notifier).state = value.trim().isEmpty ? null : value;
+                ref.read(ecPageProvider.notifier).state = 0;
+              },
+            ),
+          ),
+          if (currentImporto != null && currentImporto.trim().isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: () {
+                _importoController.clear();
+                ref.read(ecSelectedImportoProvider.notifier).state = null;
+                ref.read(ecPageProvider.notifier).state = 0;
+              },
+            ),
         ],
       ),
     );
