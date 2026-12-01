@@ -1,15 +1,15 @@
 {
-  "version": "1.0.40",
-  "buildNumber": 41,
+  "version": "1.0.41",
+  "buildNumber": 42,
   "mandatory": false,
   "downloadUrls": {
-    "macos": "https://github.com/gimox/skyaudit/releases/download/v1.0.40/SkyAudit_macOS.dmg",
-    "windows": "https://github.com/gimox/skyaudit/releases/download/v1.0.40/SkyAudit_Windows_Installer.exe",
+    "macos": "https://github.com/gimox/skyaudit/releases/download/v1.0.41/SkyAudit_macOS.dmg",
+    "windows": "https://github.com/gimox/skyaudit/releases/download/v1.0.41/SkyAudit_Windows_Installer.exe",
     "web": ""
   },
   "changelog": [
-    "chore: release v1.0.40+41",
-    "add bolla in tracciato copy",
-    "chore: auto-update version.json and appcast.xml to v1.0.39 [skip ci]"
+    "chore: release v1.0.41+42",
+    "filtro avanzato importo",
+    "chore: auto-update version.json and appcast.xml to v1.0.40 [skip ci]"
   ]
 }
