@@ -3056,7 +3056,7 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
                           _buildDetailRow('Tasse', '${record.tasse.toStringAsFixed(2)} €'),
                           _buildDetailRow('Fee', '${record.fee.toStringAsFixed(2)} €'),
                           _buildDetailRow('Totale Servizio', '${record.totaleServizio.toStringAsFixed(2)} €', isHighlight: true, highlightColor: Colors.purple.shade700),
-                          _buildDetailRow('Bolla', record.bolla),
+                          _buildDetailRow('Bolla', record.bolla, copyable: true),
                           _buildDetailRow('Data Bolla', record.dataBolla),
                           _buildDetailRow('Competenza', record.dataCompetenza),
                         ]),
