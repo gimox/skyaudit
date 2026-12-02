@@ -806,9 +806,120 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
                 ],
               ],
             ),
-          );
-        },
-      ),
+          ),
+
+          // DASHBOARD STATS SUMMARY
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100.withAlpha(120),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final card1 = _buildSummaryCard(
+                    title: 'TOTALE ESTRATTI CONTO',
+                    value: _formatAmount(globalEC),
+                    subtitle: 'Solo positivi (> 0 €): ${_formatAmount(globalPositiveEC)}',
+                    icon: Icons.folder_open_rounded,
+                    color: SkyTheme.timBlue,
+                    bgLightColor: SkyTheme.timBlue.withAlpha(20),
+                  );
+                  final card2 = _buildSummaryCard(
+                    title: 'RECORD ESTRATTI CONTO',
+                    value: '${_formatCount(totalRecordsCount)} record',
+                    subtitle: 'Positivi (> 0 €): ${_formatCount(totalPositiveRecordsCount)} / ${_formatCount(allPositiveCount)}',
+                    icon: Icons.receipt_long_rounded,
+                    color: Colors.teal.shade700,
+                    bgLightColor: Colors.teal.shade50,
+                  );
+                  final diffAmex = filterOspiti ? 0.0 : globalEC - globalAmex;
+                  final card3 = _buildSummaryCard(
+                    title: 'TOTALE AMEX',
+                    value: _formatAmount(globalAmex),
+                    subtitle: filterOspiti ? 'Filtro OSPITI attivo' : 'Discrepanza: ${_formatAmount(diffAmex)}',
+                    icon: Icons.credit_card_rounded,
+                    color: (filterOspiti || diffAmex.abs() < 0.01) ? Colors.orange.shade800 : Colors.red.shade700,
+                    bgLightColor: Colors.orange.shade50,
+                  );
+                  final diffSap = filterOspiti ? 0.0 : globalEC - globalSap;
+                  final card4 = _buildSummaryCard(
+                    title: 'TOTALE SAP',
+                    value: _formatAmount(globalSap),
+                    subtitle: filterOspiti ? 'Filtro OSPITI attivo' : 'Discrepanza: ${_formatAmount(diffSap)}',
+                    icon: Icons.analytics_outlined,
+                    color: (filterOspiti || diffSap.abs() < 0.01) ? Colors.green.shade800 : Colors.red.shade700,
+                    bgLightColor: Colors.green.shade50,
+                  );
+
+                  if (constraints.maxWidth >= 1200) {
+                    return Row(
+                      children: [
+                        Expanded(child: card1),
+                        const SizedBox(width: 12),
+                        Expanded(child: card2),
+                        const SizedBox(width: 12),
+                        Expanded(child: card3),
+                        const SizedBox(width: 12),
+                        Expanded(child: card4),
+                      ],
+                    );
+                  } else {
+                    return Row(
+                      children: [
+                        IconButton(
+                          onPressed: () {
+                            if (_statsScrollController.hasClients) {
+                              _statsScrollController.animateTo(
+                                (_statsScrollController.offset - 200).clamp(0, _statsScrollController.position.maxScrollExtent),
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut,
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.chevron_left_rounded, color: SkyTheme.timBlue),
+                          hoverColor: SkyTheme.timBlue.withAlpha(20),
+                        ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            controller: _statsScrollController,
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                SizedBox(width: 280, child: card1),
+                                const SizedBox(width: 12),
+                                SizedBox(width: 280, child: card2),
+                                const SizedBox(width: 12),
+                                SizedBox(width: 280, child: card3),
+                                const SizedBox(width: 12),
+                                SizedBox(width: 280, child: card4),
+                              ],
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () {
+                            if (_statsScrollController.hasClients) {
+                              _statsScrollController.animateTo(
+                                (_statsScrollController.offset + 200).clamp(0, _statsScrollController.position.maxScrollExtent),
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut,
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.chevron_right_rounded, color: SkyTheme.timBlue),
+                          hoverColor: SkyTheme.timBlue.withAlpha(20),
+                        ),
+                      ],
+                    );
+                  }
+                },
+              ),
+            ),
+          ),
 
           // BANNER INFORMATIVO FILE OSPITI SE ATTIVO
           if (filterOspiti)
@@ -2778,173 +2889,80 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
     );
   }
 
-  Widget _buildGlobalMetric(
-    String label,
-    String valueText,
-    Color color, {
-    bool isCompact = false,
-    bool isVeryCompact = false,
-    bool isUltraCompact = false,
+  Widget _buildSummaryCard({
+    required String title,
+    required String value,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required Color bgLightColor,
   }) {
-    if (isUltraCompact) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        decoration: BoxDecoration(
-          color: color.withAlpha(12),
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: color.withAlpha(30)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 7,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey.shade700,
-                letterSpacing: 0.2,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Text(
-              valueText,
-              style: TextStyle(
-                fontSize: 8,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    if (isVeryCompact) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withAlpha(12),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: color.withAlpha(30)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 8,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey.shade700,
-                letterSpacing: 0.3,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              valueText,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    if (isCompact) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withAlpha(12),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withAlpha(30)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey.shade700,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              valueText,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey.shade500,
-            letterSpacing: 1.0,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(3),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-        ),
-        Text(
-          valueText,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w300,
-            color: color,
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: bgLightColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 22),
           ),
-        ),
-      ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade600,
+                    letterSpacing: 0.2,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: color == SkyTheme.timRed ? Colors.black87 : color,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey.shade600,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
-  }
-
-  Widget _buildGlobalTotal(String label, double value, Color color, {bool isCompact = false, bool isVeryCompact = false, bool isUltraCompact = false}) {
-    return _buildGlobalMetric(
-      label,
-      _formatAmount(value),
-      color,
-      isCompact: isCompact,
-      isVeryCompact: isVeryCompact,
-      isUltraCompact: isUltraCompact,
-    );
-  }
-
-  Widget _buildGlobalRecordCount(
-    String label,
-    int currentCount,
-    int totalCount,
-    Color color, {
-    String? tooltip,
-    bool isCompact = false,
-    bool isVeryCompact = false,
-    bool isUltraCompact = false,
-  }) {
-    final text = currentCount == totalCount
-        ? _formatCount(totalCount)
-        : '${_formatCount(currentCount)} / ${_formatCount(totalCount)}';
-    final widget = _buildGlobalMetric(
-      label,
-      text,
-      color,
-      isCompact: isCompact,
-      isVeryCompact: isVeryCompact,
-      isUltraCompact: isUltraCompact,
-    );
-    if (tooltip != null) {
-      return Tooltip(message: tooltip, child: widget);
-    }
-    return widget;
   }
 
   String _formatCount(int count) {
