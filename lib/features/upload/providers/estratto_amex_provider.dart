@@ -6,6 +6,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:isar_community/isar.dart';
 import 'package:excel/excel.dart';
 import 'package:travel_check/core/db/isar_provider.dart';
+import 'package:travel_check/core/utils/excel_sanitizer.dart';
 import 'package:travel_check/features/settings/providers/app_settings_provider.dart';
 import '../models/estratto_amex.dart';
 import '../models/log_history.dart';
@@ -143,7 +144,8 @@ Future<List<Map<String, dynamic>>> _parseAmexIsolate(
     }
     if (csvRows.isEmpty) return [];
   } else {
-    excel = Excel.decodeBytes(bytes);
+    final sanitizedBytes = sanitizeExcelBytes(bytes);
+    excel = Excel.decodeBytes(sanitizedBytes);
     if (excel.tables.isEmpty) return [];
     final sheetName = excel.tables.keys.first;
     sheet = excel.tables[sheetName];
@@ -155,7 +157,7 @@ Future<List<Map<String, dynamic>>> _parseAmexIsolate(
   // Analisi delle intestazioni (riga 1) per mappare dinamicamente le colonne
   final List<String> headers = isCsv
       ? csvRows.first
-      : sheet!.rows.first.map((cell) => cleanQuotes(cell?.value?.toString() ?? '')).toList();
+      : sheet!.row(0).map((cell) => cleanQuotes(cell?.value?.toString() ?? '')).toList();
 
   String normalize(String val) {
     return cleanQuotes(val)
@@ -271,17 +273,24 @@ Future<List<Map<String, dynamic>>> _parseAmexIsolate(
     }
   }
 
-  final int totalRows = isCsv ? csvRows.length : sheet!.rows.length;
+  final int totalRows = isCsv ? csvRows.length : sheet!.maxRows;
 
   for (int rowIndex = 1; rowIndex < totalRows; rowIndex++) {
-    if (!isCsv && rowIndex >= sheet!.rows.length) continue;
-    final excelRow = isCsv ? null : sheet!.rows[rowIndex];
+    final excelRow = isCsv ? null : sheet!.row(rowIndex);
     final csvRow = isCsv ? csvRows[rowIndex] : null;
 
-    if (!isCsv && excelRow == null) continue;
-    if (isCsv && csvRow == null) continue;
-    if (!isCsv && excelRow!.isEmpty) continue;
-    if (isCsv && csvRow!.isEmpty) continue;
+    if (!isCsv &&
+        (excelRow == null ||
+            excelRow.isEmpty ||
+            excelRow.every((cell) => cell == null || cell.value == null || cell.value.toString().trim().isEmpty))) {
+      continue;
+    }
+    if (isCsv &&
+        (csvRow == null ||
+            csvRow.isEmpty ||
+            csvRow.every((cell) => cell.trim().isEmpty))) {
+      continue;
+    }
 
     String val(int? index) {
       if (isCsv) {

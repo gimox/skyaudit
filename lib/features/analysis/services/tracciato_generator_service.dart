@@ -1,6 +1,6 @@
 import 'dart:typed_data';
-import 'package:archive/archive.dart';
 import 'package:excel/excel.dart';
+import 'package:travel_check/core/utils/excel_sanitizer.dart' as excel_sanitizer;
 import 'package:travel_check/features/upload/models/tracciato_contabile.dart';
 import 'package:travel_check/features/upload/models/anagrafica.dart';
 import 'package:travel_check/features/upload/models/trasferte_sap.dart';
@@ -96,40 +96,8 @@ class TracciatoGeneratorResult {
 
 class TracciatoGeneratorService {
   /// Bypasses `package:excel` bug with custom numFmtId < 164
-  static Uint8List sanitizeExcelBytes(Uint8List bytes) {
-    try {
-      final archive = ZipDecoder().decodeBytes(bytes);
-      bool modified = false;
-      final newArchive = Archive();
-
-      for (final file in archive) {
-        if (file.name == 'xl/styles.xml' && file.isFile) {
-          String content = String.fromCharCodes(file.content as List<int>);
-          final regex = RegExp(r'<numFmt\s+numFmtId="([0-9]{1,2})"');
-          final match = regex.firstMatch(content);
-          if (match != null) {
-            final customId = match.group(1)!;
-            content = content.replaceAll('numFmtId="$customId"', 'numFmtId="164"');
-            final newBytes = Uint8List.fromList(content.codeUnits);
-            newArchive.addFile(
-              ArchiveFile(file.name, newBytes.length, newBytes),
-            );
-            modified = true;
-            continue;
-          }
-        }
-        newArchive.addFile(file);
-      }
-
-      if (modified) {
-        final encoded = ZipEncoder().encode(newArchive);
-        if (encoded != null) {
-          return Uint8List.fromList(encoded);
-        }
-      }
-    } catch (_) {}
-    return bytes;
-  }
+  static Uint8List sanitizeExcelBytes(Uint8List bytes) =>
+      excel_sanitizer.sanitizeExcelBytes(bytes);
 
   static String _cleanString(dynamic value) {
     if (value == null) return '';
