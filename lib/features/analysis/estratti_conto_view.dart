@@ -54,6 +54,7 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
   final _trasfertaController = TextEditingController();
   final _importoController = TextEditingController();
   final _scrollController = ScrollController();
+  final _statsScrollController = ScrollController();
   bool _isOspitiInfoExpanded = false;
   bool _isTopInfoExpanded = false;
 
@@ -69,6 +70,7 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
     _trasfertaController.dispose();
     _importoController.dispose();
     _scrollController.dispose();
+    _statsScrollController.dispose();
     super.dispose();
   }
 
@@ -561,71 +563,26 @@ class _EstrattiContoViewState extends ConsumerState<EstrattiContoView> {
           : null,
       body: Column(
         children: [
-          // HEADER CON TOTALI IN ALTO, RICERCA E AZIONI RAPIDE
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 1100;
-              final isVeryCompact = constraints.maxWidth < 700;
-              final isUltraCompact = constraints.maxWidth < 500;
-
-              return Container(
-                padding: EdgeInsets.fromLTRB(
-                  isUltraCompact ? 4 : (isVeryCompact ? 8 : (isCompact ? 16 : 24)),
-                  isUltraCompact ? 4 : (isVeryCompact ? 6 : (isCompact ? 12 : 24)),
-                  isUltraCompact ? 4 : (isVeryCompact ? 8 : (isCompact ? 16 : 24)),
-                  isUltraCompact ? 4 : (isVeryCompact ? 6 : (isCompact ? 12 : 16)),
+          // HEADER CON RICERCA E AZIONI RAPIDE
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(12),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(12),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 8),
+                // BARRA AZIONI E RICERCA
+                Row(
                   children: [
-                    SizedBox(height: isUltraCompact ? 4 : (isCompact ? 8 : 20)),
-                    // TOTALI SU RIGA DEDICATA (IDENTICO A CONTROLLI TRASFERTE)
-                    Wrap(
-                      spacing: isUltraCompact ? 4 : (isVeryCompact ? 6 : (isCompact ? 10 : 32)),
-                      runSpacing: isUltraCompact ? 2 : (isVeryCompact ? 4 : (isCompact ? 8 : 12)),
-                      alignment: WrapAlignment.start,
-                      children: [
-                        _buildGlobalRecordCount(
-                          'TOTALE RECORD',
-                          totalRecordsCount,
-                          allRecords.length,
-                          SkyTheme.timBlue,
-                          isCompact: isCompact,
-                          isVeryCompact: isVeryCompact,
-                          isUltraCompact: isUltraCompact,
-                        ),
-                        _buildGlobalRecordCount(
-                          'RECORD (> 0 €)',
-                          totalPositiveRecordsCount,
-                          allPositiveCount,
-                          Colors.teal.shade700,
-                          tooltip: 'Record con importo > 0 € (Totale: ${_formatAmount(globalPositiveEC)})',
-                          isCompact: isCompact,
-                          isVeryCompact: isVeryCompact,
-                          isUltraCompact: isUltraCompact,
-                        ),
-                        _buildGlobalTotal('E.C. (> 0 €)', globalPositiveEC, Colors.indigo.shade700, isCompact: isCompact, isVeryCompact: isVeryCompact, isUltraCompact: isUltraCompact),
-                        _buildGlobalTotal('E.C.', globalEC, Colors.purple.shade700, isCompact: isCompact, isVeryCompact: isVeryCompact, isUltraCompact: isUltraCompact),
-                        _buildGlobalTotal('AMEX', globalAmex, Colors.orange.shade800, isCompact: isCompact, isVeryCompact: isVeryCompact, isUltraCompact: isUltraCompact),
-                        _buildGlobalTotal('DISCREPANZA AMEX', filterOspiti ? 0.0 : globalEC - globalAmex, (filterOspiti || (globalEC - globalAmex).abs() < 0.01) ? Colors.green.shade700 : Colors.red.shade700, isCompact: isCompact, isVeryCompact: isVeryCompact, isUltraCompact: isUltraCompact),
-                        _buildGlobalTotal('SAP', globalSap, Colors.green.shade700, isCompact: isCompact, isVeryCompact: isVeryCompact, isUltraCompact: isUltraCompact),
-                        _buildGlobalTotal('DISCREPANZA SAP', filterOspiti ? 0.0 : globalEC - globalSap, (filterOspiti || (globalEC - globalSap).abs() < 0.01) ? Colors.green.shade700 : Colors.red.shade700, isCompact: isCompact, isVeryCompact: isVeryCompact, isUltraCompact: isUltraCompact),
-                      ],
-                    ),
-                    SizedBox(height: isUltraCompact ? 6 : (isVeryCompact ? 6 : (isCompact ? 12 : 24))),
-                    // BARRA AZIONI E RICERCA
-                    Row(
-                      children: [
                     Expanded(
                       child: Container(
                         height: 48,
